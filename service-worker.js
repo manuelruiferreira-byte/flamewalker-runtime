@@ -1,4 +1,4 @@
-const CACHE_NAME = "flamewalker-runtime-v0-1-shell";
+const CACHE_NAME = "flamewalker-runtime-v0-4-drive-sync-20261015";
 
 const SHELL_FILES = [
   "./",
@@ -19,7 +19,7 @@ self.addEventListener("activate", event => {
     caches.keys().then(keys =>
       Promise.all(
         keys
-          .filter(key => key !== CACHE_NAME)
+          .filter(key => key.startsWith("flamewalker-runtime-") && key !== CACHE_NAME)
           .map(key => caches.delete(key))
       )
     )
@@ -29,6 +29,25 @@ self.addEventListener("activate", event => {
 
 self.addEventListener("fetch", event => {
   if (event.request.method !== "GET") return;
+
+  const url = new URL(event.request.url);
+  const isRuntimePage =
+    event.request.mode === "navigate" ||
+    url.pathname.includes("/shared/resonance/") ||
+    url.pathname.includes("/shared/sync/") ||
+    url.pathname.endsWith("/manifest-ace-mind.webmanifest") ||
+    url.pathname.endsWith(".html") ||
+    url.pathname.includes("/Jester-Intelligence/ACE-Cluster-App/") ||
+    url.pathname.includes("/Jester-Intelligence/ACED-Lifestyle/ace-cluster.html");
+
+  if (isRuntimePage) {
+    event.respondWith(
+      fetch(event.request, { cache: "no-store" })
+        .then(response => response)
+        .catch(() => caches.match(event.request).then(cached => cached || caches.match("./index.html")))
+    );
+    return;
+  }
 
   event.respondWith(
     caches.match(event.request).then(cached => {
